@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Retro TV Sports 8500</title>
+<meta name="description" content="Colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500." />
+<style>
+  :root{
+    --ice:#63dcff;
+    --fire:#ff7043;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    min-height:100%;
+    overflow:auto;
+    color:#fff;
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(circle at 14% 32%,rgba(0,151,255,.20),transparent 34%),
+      radial-gradient(circle at 86% 32%,rgba(255,76,30,.20),transparent 34%),
+      linear-gradient(145deg,#02050d 0%,#040711 55%,#100609 100%);
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.017) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.017) 1px,transparent 1px);
+    background-size:42px 42px;
+    mask-image:linear-gradient(to bottom,transparent,black 18%,black 82%,transparent);
+  }
+  .shell{min-height:100%;display:grid;place-items:center;padding:22px}
+  .app{width:min(1120px,97vw);display:flex;flex-direction:column;gap:14px;align-items:center}
+  .title{text-align:center;user-select:none}
+  .title h1{
+    margin:0;
+    font-size:clamp(25px,4.5vw,58px);
+    letter-spacing:.14em;
+    font-weight:900;
+    text-transform:uppercase;
+    text-shadow:0 0 14px rgba(255,255,255,.26),-18px 0 34px rgba(52,178,255,.24),18px 0 34px rgba(255,91,42,.26);
+  }
+  .title .ice{color:#dff8ff}.title .fire{color:#fff0e8}
+  .subtitle{
+    margin-top:6px;
+    color:rgba(255,255,255,.5);
+    font-size:clamp(8px,1.2vw,12px);
+    letter-spacing:.32em;
+    text-transform:uppercase;
+  }
+
+  .modes{
+    width:100%;
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .mode-btn{
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:999px;
+    padding:9px 14px;
+    cursor:pointer;
+    color:rgba(255,255,255,.67);
+    background:rgba(7,12,24,.62);
+    letter-spacing:.08em;
+    font-size:12px;
+    font-weight:800;
+    text-transform:uppercase;
+    transition:.16s ease;
+  }
+  .mode-btn:hover{transform:translateY(-1px);color:#fff;background:rgba(255,255,255,.09)}
+  .mode-btn.active{
+    color:#fff;
+    border-color:rgba(255,255,255,.27);
+    background:linear-gradient(90deg,rgba(28,142,230,.43),rgba(118,70,206,.32),rgba(230,74,35,.43));
+    box-shadow:0 0 22px rgba(85,115,255,.18);
+  }
+
+  .game-wrap{
+    width:100%;
+    padding:16px;
+    border-radius:28px;
+    position:relative;
+    background:linear-gradient(135deg,rgba(87,178,255,.12),rgba(255,97,42,.10));
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 34px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.15);
+    backdrop-filter:blur(16px);
+  }
+  .arena{
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    min-height:320px;
+    overflow:hidden;
+    border-radius:21px;
+    border:1px solid rgba(255,255,255,.16);
+    background:
+      radial-gradient(circle at 10% 50%,rgba(42,186,255,.15),transparent 34%),
+      radial-gradient(circle at 90% 50%,rgba(255,77,34,.15),transparent 34%),
+      linear-gradient(90deg,rgba(4,23,42,.92),rgba(5,8,20,.97) 48%,rgba(31,10,7,.94));
+    box-shadow:inset 0 0 60px rgba(0,0,0,.48);
+  }
+  .arena::after{
+    content:"";
+    position:absolute; inset:0;
+    pointer-events:none;
+    opacity:.22;
+    background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(255,255,255,.035) 4px);
+    mix-blend-mode:screen;
+  }
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  .hud{
+    position:absolute;
+    inset:16px 20px auto 20px;
+    display:grid;
+    grid-template-columns:120px 1fr 120px;
+    align-items:start;
+    pointer-events:none;
+    z-index:2;
+    column-gap:8px;
+  }
+  .score-box{
+    width:120px;
+    padding:9px 13px 11px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:14px;
+    background:rgba(7,12,24,.45);
+    backdrop-filter:blur(12px);
+  }
+  .score-box.right{text-align:right}
+  .team{display:block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.56)}
+  .score{display:block;font-size:32px;line-height:1;font-weight:900;margin-top:4px}
+  .left .score{color:var(--ice);text-shadow:0 0 16px var(--ice)}
+  .right .score{color:var(--fire);text-shadow:0 0 16px var(--fire)}
+  .center-hud{text-align:center;margin-top:3px}
+  .center-hud strong{display:block;font-size:14px;letter-spacing:.24em}
+  .center-hud span{display:block;margin-top:5px;font-size:9px;letter-spacing:.22em;color:rgba(255,255,255,.48);text-transform:uppercase}
+
+  .overlay{
+    position:absolute; inset:0;
+    display:grid; place-items:center;
+    background:rgba(3,6,15,.31);
+    backdrop-filter:blur(3px);
+    transition:.2s ease;
+    z-index:4;
+  }
+  .overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  .modal{
+    width:min(490px,84%);
+    text-align:center;
+    border-radius:22px;
+    padding:27px 25px;
+    border:1px solid rgba(255,255,255,.16);
+    background:linear-gradient(145deg,rgba(10,17,33,.91),rgba(16,10,20,.87));
+    box-shadow:0 30px 70px rgba(0,0,0,.5);
+  }
+  .modal h2{margin:0 0 8px;font-size:clamp(24px,4vw,40px);letter-spacing:.08em;text-transform:uppercase}
+  .modal p{margin:0 0 20px;color:rgba(255,255,255,.65);line-height:1.55}
+  .button{
+    border:0;border-radius:999px;padding:13px 24px;cursor:pointer;color:#fff;font-weight:800;
+    letter-spacing:.11em;text-transform:uppercase;
+    background:linear-gradient(90deg,rgba(31,155,255,.96),rgba(127,78,255,.92),rgba(255,88,39,.96));
+    box-shadow:0 10px 30px rgba(68,91,255,.28);
+  }
+  .button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+
+  .controls{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    gap:10px;
+  }
+  .control-card{
+    display:flex;align-items:center;gap:9px;
+    padding:10px 13px;
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:15px;
+    background:rgba(8,12,24,.56);
+    color:rgba(255,255,255,.67);
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  }
+  .control-card.right{justify-content:flex-end}
+  .kbd{
+    display:inline-grid;place-items:center;min-width:31px;height:31px;padding:0 8px;
+    border-radius:9px;border:1px solid rgba(255,255,255,.15);
+    background:linear-gradient(rgba(255,255,255,.10),rgba(255,255,255,.04));
+    color:#fff;font-weight:800;
+  }
+  .toolbar{display:flex;gap:7px}
+  .icon-btn{
+    min-width:42px;height:42px;padding:0 11px;border-radius:13px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(8,12,24,.58);color:#fff;cursor:pointer;font-size:16px;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.10)}
+
+  .touch{display:none;width:100%;grid-template-columns:1fr 1fr;gap:12px}
+  .touch-side{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .touch button{
+    min-height:50px;border:1px solid rgba(255,255,255,.12);border-radius:14px;
+    color:#fff;font-size:21px;background:rgba(8,12,24,.64);
+  }
+
+  .retro{ background:#090909; }
+  body.retro[data-theme="crt"] .app{filter:grayscale(1) contrast(1.13)}
+  body.retro[data-theme="bw"] .app{filter:grayscale(1) contrast(1.13)}
+  body.retro[data-theme="green"] .app{filter:none !important}
+  body.retro[data-theme="amber"] .app{filter:none !important}
+  .retro .arena{
+    border-radius:8% / 11%;
+    background:#050505;
+    box-shadow:inset 0 0 80px #000,0 0 28px rgba(255,255,255,.08);
+  }
+  body.retro[data-theme="crt"] .arena canvas{filter:grayscale(1) contrast(1.55) brightness(.92)}
+  body.retro[data-theme="bw"] .arena canvas{filter:grayscale(1) contrast(1.42) brightness(1.02)}
+  body.retro[data-theme="green"] .arena canvas{filter:grayscale(0) contrast(1.35) brightness(.95) drop-shadow(0 0 7px rgba(110,255,95,.42)) !important}
+  body.retro[data-theme="amber"] .arena canvas{filter:grayscale(0) contrast(1.32) brightness(.93) drop-shadow(0 0 7px rgba(255,178,77,.36)) !important}
+  .retro .arena::after{
+    opacity:.48;
+    background:
+      radial-gradient(ellipse at center,transparent 54%,rgba(0,0,0,.55) 100%),
+      repeating-linear-gradient(to bottom,rgba(255,255,255,.015) 0,rgba(255,255,255,.015) 2px,rgba(0,0,0,.18) 3px,rgba(0,0,0,.18) 5px);
+  }
+  .retro .title h1{text-shadow:0 0 12px rgba(255,255,255,.35)}
+  .retro .game-wrap{background:#111;border-color:#333}
+
+  @media(max-width:760px){
+    .shell{padding:10px}
+    .app{gap:10px}
+    .game-wrap{padding:8px;border-radius:20px}
+    .arena{min-height:0;border-radius:15px}
+    .hud{inset:8px 9px auto 9px;grid-template-columns:64px 1fr 64px}
+    .score-box{width:64px;padding:6px 8px 7px}
+    .score{font-size:23px}
+    .center-hud span{display:none}
+    .mode-btn{font-size:10px;padding:8px 10px}
+    .control-card{font-size:0;padding:7px}
+    .control-card .label{display:none}
+    .touch{display:grid}
+    .title h1{letter-spacing:.08em}
+  }
+
+
+  .topbar{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+  .player-options{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+  .choice-btn,.select-wrap{border:1px solid rgba(255,255,255,.12);border-radius:999px;color:rgba(255,255,255,.67);background:rgba(7,12,24,.65);font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+  .choice-btn{padding:9px 13px;cursor:pointer;transition:.16s ease}
+  .choice-btn:hover{transform:translateY(-1px);color:#fff;background:rgba(255,255,255,.09)}
+  .choice-btn.active{color:#fff;border-color:rgba(255,255,255,.27);background:linear-gradient(90deg,rgba(28,142,230,.43),rgba(118,70,206,.32),rgba(230,74,35,.43));box-shadow:0 0 22px rgba(85,115,255,.18)}
+  .select-wrap{display:flex;align-items:center;padding:0 12px}
+  .select-wrap span{color:rgba(255,255,255,.46);margin-right:7px}
+  .select-wrap select{border:0;outline:0;color:#fff;background:transparent;padding:8px 0;cursor:pointer;font-weight:800;text-transform:uppercase}
+  .select-wrap option{background:#101522;color:#fff}
+  .touch-layer{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;touch-action:none}
+  .touch-zone{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+  .touch-zone::after{content:attr(data-label);position:absolute;bottom:16px;left:50%;transform:translateX(-50%);opacity:0;color:rgba(255,255,255,.24);font-size:10px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;transition:opacity .15s ease;pointer-events:none}
+  .touch-layer.show-hints .touch-zone::after{opacity:1}
+  .touch-zone.active{background:linear-gradient(to bottom,rgba(255,255,255,.025),transparent 32%,transparent 68%,rgba(255,255,255,.025))}
+  .status{width:100%;text-align:center;color:rgba(255,255,255,.43);font-size:11px;line-height:1.5}
+  body.retro[data-theme="green"] .arena canvas{filter:contrast(1.25) brightness(.95) drop-shadow(0 0 4px rgba(110,255,95,.28))}
+  body.retro[data-theme="amber"] .arena canvas{filter:contrast(1.22) brightness(.94) drop-shadow(0 0 4px rgba(255,170,60,.25))}
+
+  body.retro[data-theme="green"] .arena{
+    background:#001600;
+    box-shadow:inset 0 0 85px #000,0 0 34px rgba(80,255,90,.18);
+  }
+  body.retro[data-theme="green"] .arena canvas{
+    filter:contrast(1.35) brightness(.95) drop-shadow(0 0 7px rgba(110,255,95,.42));
+  }
+  body.retro[data-theme="green"] .arena::after{
+    opacity:.55;
+    background:
+      radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.68) 100%),
+      repeating-linear-gradient(to bottom,rgba(110,255,95,.020) 0,rgba(110,255,95,.020) 2px,rgba(0,0,0,.21) 3px,rgba(0,0,0,.21) 5px);
+  }
+  body.retro[data-theme="amber"] .arena{
+    background:#170900;
+    box-shadow:inset 0 0 85px #000,0 0 34px rgba(255,170,60,.16);
+  }
+  body.retro[data-theme="amber"] .arena canvas{
+    filter:contrast(1.32) brightness(.93) drop-shadow(0 0 7px rgba(255,178,77,.36));
+  }
+  body.retro[data-theme="amber"] .arena::after{
+    opacity:.55;
+    background:
+      radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.68) 100%),
+      repeating-linear-gradient(to bottom,rgba(255,178,77,.018) 0,rgba(255,178,77,.018) 2px,rgba(0,0,0,.21) 3px,rgba(0,0,0,.21) 5px);
+  }
+  body.retro[data-theme="bw"] .arena{
+    background:#000;
+  }
+  body.retro[data-theme="bw"] .arena canvas{
+    filter:contrast(1.42) brightness(1.02);
+  }
+  body.retro[data-theme="bw"] .arena::after{
+    opacity:.18;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.45) 100%);
+  }
+
+  .retro .arena{aspect-ratio:4/3}
+  .retro .hud{display:none}
+  .retro .touch-zone.active{background:rgba(255,255,255,.018)}
+  @media(pointer:coarse){.touch-layer.show-hints .touch-zone::after{opacity:1}}
+  @media(max-width:760px){.choice-btn{font-size:9px;padding:7px 9px}.select-wrap{font-size:9px;padding:0 9px}.status{font-size:10px}.touch-zone::after{font-size:8px;bottom:8px}}
+
+
+  /* v4: override final. Temele colorate nu mai trec prin grayscale. */
+  body.retro[data-theme="green"] .app{
+    filter:none !important;
+  }
+  body.retro[data-theme="green"] .game-wrap{
+    background:rgba(0,24,0,.95) !important;
+    border-color:rgba(124,255,103,.30) !important;
+  }
+  body.retro[data-theme="green"] .arena{
+    background:#001400 !important;
+    box-shadow:inset 0 0 85px #000,0 0 42px rgba(124,255,103,.36) !important;
+  }
+  body.retro[data-theme="green"] .arena canvas{
+    filter:grayscale(0) contrast(1.40) brightness(1.02) drop-shadow(0 0 9px rgba(124,255,103,.75)) !important;
+  }
+  body.retro[data-theme="green"] .arena::after{
+    opacity:.30 !important;
+    background:
+      radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.68) 100%),
+      repeating-linear-gradient(to bottom,rgba(124,255,103,.040) 0,rgba(124,255,103,.040) 2px,rgba(0,0,0,.22) 3px,rgba(0,0,0,.22) 5px) !important;
+  }
+  body.retro[data-theme="green"] .title .ice,
+  body.retro[data-theme="green"] .title .fire{
+    color:#b9ffb0 !important;
+    text-shadow:0 0 18px rgba(124,255,103,.55) !important;
+  }
+
+  body.retro[data-theme="amber"] .app{
+    filter:none !important;
+  }
+  body.retro[data-theme="amber"] .game-wrap{
+    background:rgba(28,10,0,.95) !important;
+    border-color:rgba(255,180,77,.30) !important;
+  }
+  body.retro[data-theme="amber"] .arena{
+    background:#180900 !important;
+    box-shadow:inset 0 0 85px #000,0 0 42px rgba(255,180,77,.34) !important;
+  }
+  body.retro[data-theme="amber"] .arena canvas{
+    filter:grayscale(0) contrast(1.38) brightness(1.02) drop-shadow(0 0 9px rgba(255,180,77,.68)) !important;
+  }
+  body.retro[data-theme="amber"] .arena::after{
+    opacity:.30 !important;
+    background:
+      radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.68) 100%),
+      repeating-linear-gradient(to bottom,rgba(255,180,77,.035) 0,rgba(255,180,77,.035) 2px,rgba(0,0,0,.22) 3px,rgba(0,0,0,.22) 5px) !important;
+  }
+  body.retro[data-theme="amber"] .title .ice,
+  body.retro[data-theme="amber"] .title .fire{
+    color:#ffd28a !important;
+    text-shadow:0 0 18px rgba(255,180,77,.50) !important;
+  }
+
+  body.retro[data-theme="bw"] .app{
+    filter:grayscale(1) contrast(1.08) !important;
+  }
+  body.retro[data-theme="bw"] .arena{
+    background:#000 !important;
+    box-shadow:inset 0 0 70px #000,0 0 20px rgba(255,255,255,.08) !important;
+  }
+  body.retro[data-theme="bw"] .arena canvas{
+    filter:grayscale(1) contrast(1.55) brightness(1.06) !important;
+  }
+  body.retro[data-theme="bw"] .arena::after{
+    opacity:.16 !important;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.44) 100%) !important;
+  }
+
+
+  /* v5: diferențiere clară între CRT și Monocrom curat. */
+  body.retro[data-theme="crt"] .arena{
+    border-radius:8% / 11% !important;
+    background:#050505 !important;
+    box-shadow:inset 0 0 95px #000,0 0 28px rgba(255,255,255,.10) !important;
+  }
+  body.retro[data-theme="crt"] .arena canvas{
+    filter:grayscale(1) contrast(1.55) brightness(.92) blur(.15px) !important;
+  }
+  body.retro[data-theme="crt"] .arena::after{
+    display:block !important;
+    opacity:.34 !important;
+    background:
+      radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.70) 100%),
+      repeating-linear-gradient(to bottom,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 2px,rgba(0,0,0,.23) 3px,rgba(0,0,0,.23) 5px) !important;
+  }
+
+  body.retro[data-theme="bw"] .app{
+    filter:none !important;
+  }
+  body.retro[data-theme="bw"] .game-wrap{
+    background:#050505 !important;
+    border-color:rgba(255,255,255,.22) !important;
+    box-shadow:none !important;
+  }
+  body.retro[data-theme="bw"] .arena{
+    border-radius:6px !important;
+    background:#000 !important;
+    box-shadow:none !important;
+    border:1px solid rgba(255,255,255,.36) !important;
+  }
+  body.retro[data-theme="bw"] .arena canvas{
+    filter:none !important;
+  }
+  body.retro[data-theme="bw"] .arena::after{
+    display:none !important;
+  }
+
+  body.retro[data-theme="green"] .status,
+  body.retro[data-theme="green"] .select-wrap,
+  body.retro[data-theme="green"] .choice-btn,
+  body.retro[data-theme="green"] .mode-btn{
+    border-color:rgba(124,255,103,.35) !important;
+    color:#caffc4 !important;
+  }
+  body.retro[data-theme="amber"] .status,
+  body.retro[data-theme="amber"] .select-wrap,
+  body.retro[data-theme="amber"] .choice-btn,
+  body.retro[data-theme="amber"] .mode-btn{
+    border-color:rgba(255,180,77,.35) !important;
+    color:#ffd9a0 !important;
+  }
+
+
+  /* v7: CRT vizibil. Curba reală de tub nu poate fi reprodusă perfect fără shader,
+     dar aici simulăm ecranul bombat prin mască, vignette, colțuri rotunjite,
+     scanlines puternice și reflexie de sticlă. */
+  body.retro[data-theme="crt"] .arena,
+  body.retro[data-theme="green"] .arena,
+  body.retro[data-theme="amber"] .arena{
+    border-radius:13% / 17% !important;
+    overflow:hidden !important;
+    border:2px solid rgba(255,255,255,.16) !important;
+    box-shadow:
+      inset 0 0 50px rgba(255,255,255,.035),
+      inset 0 0 120px rgba(0,0,0,.95),
+      0 0 30px rgba(255,255,255,.08) !important;
+  }
+
+  body.retro[data-theme="crt"] .arena canvas,
+  body.retro[data-theme="green"] .arena canvas,
+  body.retro[data-theme="amber"] .arena canvas{
+    transform:scale(1.035);
+    transform-origin:center;
+  }
+
+  body.retro[data-theme="crt"] .arena::before,
+  body.retro[data-theme="green"] .arena::before,
+  body.retro[data-theme="amber"] .arena::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:4;
+    pointer-events:none;
+    border-radius:inherit;
+    background:
+      radial-gradient(ellipse at center,
+        rgba(255,255,255,.055) 0%,
+        rgba(255,255,255,.025) 42%,
+        rgba(0,0,0,.18) 68%,
+        rgba(0,0,0,.68) 100%),
+      linear-gradient(115deg,
+        rgba(255,255,255,.16) 0%,
+        rgba(255,255,255,.045) 12%,
+        transparent 34%,
+        transparent 70%,
+        rgba(255,255,255,.040) 100%);
+    box-shadow:
+      inset 0 0 34px rgba(255,255,255,.06),
+      inset 0 0 105px rgba(0,0,0,.85);
+    mix-blend-mode:screen;
+  }
+
+  body.retro[data-theme="crt"] .arena::after,
+  body.retro[data-theme="green"] .arena::after,
+  body.retro[data-theme="amber"] .arena::after{
+    display:block !important;
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:5;
+    pointer-events:none;
+    border-radius:inherit;
+    opacity:.30 !important;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,.115) 0px,
+        rgba(255,255,255,.115) 1px,
+        rgba(0,0,0,.42) 2px,
+        rgba(0,0,0,.20) 4px
+      ),
+      repeating-linear-gradient(
+        to right,
+        rgba(255,255,255,.035) 0px,
+        rgba(255,255,255,.035) 1px,
+        transparent 1px,
+        transparent 26px
+      ) !important;
+    animation:crtScanMove 1.8s linear infinite;
+  }
+
+  body.retro[data-theme="green"] .arena::after{
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(124,255,103,.16) 0px,
+        rgba(124,255,103,.16) 1px,
+        rgba(0,0,0,.45) 2px,
+        rgba(0,0,0,.23) 4px
+      ),
+      repeating-linear-gradient(
+        to right,
+        rgba(124,255,103,.045) 0px,
+        rgba(124,255,103,.045) 1px,
+        transparent 1px,
+        transparent 26px
+      ) !important;
+  }
+
+  body.retro[data-theme="amber"] .arena::after{
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255,180,77,.145) 0px,
+        rgba(255,180,77,.145) 1px,
+        rgba(0,0,0,.45) 2px,
+        rgba(0,0,0,.23) 4px
+      ),
+      repeating-linear-gradient(
+        to right,
+        rgba(255,180,77,.040) 0px,
+        rgba(255,180,77,.040) 1px,
+        transparent 1px,
+        transparent 26px
+      ) !important;
+  }
+
+  body.retro[data-theme="bw"] .arena{
+    border-radius:6px !important;
+    overflow:hidden !important;
+  }
+  body.retro[data-theme="bw"] .arena canvas{
+    transform:none !important;
+  }
+  body.retro[data-theme="bw"] .arena::before,
+  body.retro[data-theme="bw"] .arena::after{
+    display:none !important;
+  }
+
+  @keyframes crtScanMove{
+    from{background-position:0 0,0 0}
+    to{background-position:0 8px,0 0}
+  }
+
+
+  /* v1.0.2: scanlines CRT peste tot, vizibile și după pornirea jocului. */
+  body.retro[data-theme="crt"] .arena::after,
+  body.retro[data-theme="green"] .arena::after,
+  body.retro[data-theme="amber"] .arena::after{
+    opacity:.34 !important;
+    mix-blend-mode:normal !important;
+  }
+
+</style>
+</head>
+<body>
+<div class="shell">
+<main class="app">
+  <header class="title">
+    <h1><span class="ice">Retro TV</span> <span class="fire">Sports 8500</span></h1>
+    <div class="subtitle">colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500</div>
+  </header>
+
+  <section class="topbar">
+    <nav class="modes" aria-label="Mod de joc">
+      <button class="mode-btn active" data-mode="tennis">2 palete · Tenis</button>
+      <button class="mode-btn" data-mode="soccer">4 palete · Fotbal</button>
+      <button class="mode-btn" data-mode="soccer5">5 palete · Fotbal</button>
+      <button class="mode-btn" data-mode="squash">Squash</button>
+      <button class="mode-btn" data-mode="practice">Antrenament squash</button>
+    </nav>
+    <div class="player-options" aria-label="Număr de jucători și dificultate">
+      <button class="choice-btn active" data-players="1">1 jucător</button>
+      <button class="choice-btn" data-players="2">2 jucători</button>
+      <label class="select-wrap"><span>Bot</span>
+        <select id="difficulty">
+          <option value="easy">Ușor</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Greu</option>
+        </select>
+      </label>
+      <label class="select-wrap"><span>Temă</span>
+        <select id="themeSelect">
+          <option value="neon">Modern neon</option>
+          <option value="crt">CRT alb-negru curbat</option>
+          <option value="green">CRT fosfor verde</option>
+          <option value="amber">CRT chihlimbar</option>
+          <option value="bw">Monocrom curat</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <section class="game-wrap">
+    <div class="arena" id="arena">
+      <canvas id="game"></canvas>
+      <div class="hud">
+        <div class="score-box left">
+          <span class="team" id="labelIce">P1</span>
+          <span class="score" id="scoreIce">0</span>
+        </div>
+        <div class="center-hud">
+          <strong id="modeTitle">TENIS</strong>
+          <span id="modeHint">Primul la 7 câștigă</span>
+        </div>
+        <div class="score-box right">
+          <span class="team" id="labelFire">P2</span>
+          <span class="score" id="scoreFire">0</span>
+        </div>
+      </div>
+      <div class="touch-layer show-hints" id="touchLayer">
+        <div class="touch-zone" id="touchIce" data-label="P1 · glisează vertical"></div>
+        <div class="touch-zone" id="touchFire" data-label="P2 · glisează vertical"></div>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="modal">
+          <h2 id="overlayTitle">Tenis</h2>
+          <p id="overlayText">Tenis cu palete clasic. În modul cu un jucător, P2 este controlat de bot.</p>
+          <button class="button" id="startBtn">Pornește jocul</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <div class="control-card">
+      <span class="label" id="leftControlLabel">P1</span>
+      <span class="kbd">W</span><span class="kbd">S</span>
+    </div>
+    <div class="toolbar">
+      <button class="icon-btn" id="pauseBtn" title="Pauză">⏸</button>
+      <button class="icon-btn" id="soundBtn" title="Sunet">🔊</button>
+      <button class="icon-btn" id="aboutBtn" title="Despre proiect">?</button>
+      <button class="icon-btn" id="resetBtn" title="Restart">↻</button>
+    </div>
+    <div class="control-card right">
+      <span class="label" id="rightControlLabel">P2</span>
+      <span class="kbd">↑</span><span class="kbd">↓</span>
+    </div>
+  </section>
+
+  <div class="status" id="statusText">Colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500. Pe telefon sau tabletă: glisează vertical în cele două jumătăți ale terenului.</div>
+</main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const canvas = $("game");
+  const ctx = canvas.getContext("2d");
+  const arena = $("arena");
+  const touchLayer = $("touchLayer");
+  const scoreIceEl = $("scoreIce");
+  const scoreFireEl = $("scoreFire");
+  const labelIceEl = $("labelIce");
+  const labelFireEl = $("labelFire");
+  const modeTitleEl = $("modeTitle");
+  const modeHintEl = $("modeHint");
+  const overlay = $("overlay");
+  const overlayTitle = $("overlayTitle");
+  const overlayText = $("overlayText");
+  const startBtn = $("startBtn");
+  const pauseBtn = $("pauseBtn");
+  const soundBtn = $("soundBtn");
+  const aboutBtn = $("aboutBtn");
+  const themeSelect = $("themeSelect");
+  const resetBtn = $("resetBtn");
+  const difficultyEl = $("difficulty");
+  const leftControlLabel = $("leftControlLabel");
+  const rightControlLabel = $("rightControlLabel");
+  const statusText = $("statusText");
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const keys = Object.create(null);
+  let world = {w:960,h:540};
+  let running=false, paused=false, soundOn=true, retro=false, theme="crt", players=1, aboutOpen=false, aboutWasRunning=false;
+  let last=performance.now(), shake=0, audioCtx=null, activeSquashPlayer="ice", collisionCooldown=0;
+
+  const state={mode:"tennis",ice:0,fire:0,target:7};
+  const player={ice:{y:0,vy:0},fire:{y:0,vy:0}};
+  const input={ice:{target:null,pointerId:null},fire:{target:null,pointerId:null}};
+  const ai={timer:0,error:0,target:null,smoothTarget:null};
+
+  const MODE={
+    tennis:{title:"Tenis",short:"TENIS",hint:"Primul la 7 câștigă",text:"Tenis cu palete clasic. În modul cu un jucător, P2 este controlat de bot.",paddleHeight:.1905,paddles:[{owner:"ice",x:.040,role:"goalie"},{owner:"fire",x:.946,role:"goalie"}]},
+    soccer:{title:"Fotbal",short:"FOTBAL",hint:"4 palete · atacanții sunt în terenul advers",text:"Fiecare jucător controlează simultan un portar și un atacant. Atacantul se află în jumătatea adversă, față în față cu portarul advers.",paddleHeight:.165,paddles:[{owner:"ice",x:.040,role:"goalie"},{owner:"ice",x:.635,role:"forward"},{owner:"fire",x:.946,role:"goalie"},{owner:"fire",x:.350,role:"forward"}]},
+    soccer5:{title:"Fotbal 5 palete",short:"FOTBAL 5",hint:"5 palete · fotbal",text:"Variantă de fotbal cu cinci palete: fiecare jucător are portar și atacant, iar P2 are o paletă suplimentară așezată la mică distanță în stânga paletei avansate P1.",paddleHeight:.165,paddles:[{owner:"ice",x:.040,role:"goalie"},{owner:"ice",x:.635,role:"forward"},{owner:"fire",x:.946,role:"goalie"},{owner:"fire",x:.350,role:"forward"},{owner:"fire",x:.590,role:"bonus"}]},
+    squash:{title:"Squash",short:"SQUASH",hint:"Paletele sunt pe aceeași parte",text:"Ambii jucători sunt în dreapta și lovesc alternativ mingea în peretele din stânga.",paddleHeight:.190,paddles:[{owner:"ice",x:.845,role:"squash"},{owner:"fire",x:.935,role:"squash"}]},
+    practice:{title:"Antrenament squash",short:"ANTRENAMENT SQUASH",hint:"Lovituri / ratări",text:"O singură paletă și un perete. W/S, săgețile și controlul tactil acționează aceeași paletă.",paddleHeight:.190,paddles:[{owner:"ice",x:.925,role:"practice"}]}
+  };
+
+  const AI_LEVELS={
+    easy:{speed:.63,reaction:.16,error:.105},
+    normal:{speed:.82,reaction:.085,error:.055},
+    hard:{speed:.96,reaction:.035,error:.020}
+  };
+
+  const ball={x:0,y:0,r:10,vx:0,vy:0,speed:390,maxSpeed:880,trail:[]};
+  const sparks=[];
+  const stars=Array.from({length:92},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.5+.25,a:Math.random()*.6+.1,drift:(Math.random()-.5)*.006}));
+
+  const cfg=()=>MODE[state.mode];
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const paddleHeight=()=>world.h*cfg().paddleHeight;
+  const paddleWidth=()=>retro?8:13;
+  const boundary=()=>retro?22:12;
+  function retroInk(){
+    if(theme==="green")return "#7cff67";
+    if(theme==="amber")return "#ffb44d";
+    if(theme==="crt")return "#ededed";
+    return "#ffffff";
+  }
+  function retroBackgroundColor(){
+    if(theme==="green")return "#001400";
+    if(theme==="amber")return "#180900";
+    if(theme==="bw")return "#000000";
+    return "#020202";
+  }
+  function retroShadowColor(){
+    if(theme==="green")return "rgba(124,255,103,.85)";
+    if(theme==="amber")return "rgba(255,180,77,.78)";
+    if(theme==="crt")return "rgba(255,255,255,.32)";
+    return "rgba(255,255,255,0)";
+  }
+  function applyTheme(){
+    theme=themeSelect.value;
+    retro=theme!=="neon";
+    document.body.classList.toggle("retro",retro);
+    document.body.dataset.theme=theme;
+  }
+
+  function resizeCanvas(){
+    const rect=arena.getBoundingClientRect();
+    canvas.width=Math.max(1,Math.round(rect.width*DPR));
+    canvas.height=Math.max(1,Math.round(rect.height*DPR));
+    canvas.style.width=rect.width+"px";
+    canvas.style.height=rect.height+"px";
+    ctx.setTransform(DPR*rect.width/world.w,0,0,DPR*rect.height/world.h,0,0);
+  }
+
+  function setWorldForDisplay(){
+    world=retro?{w:800,h:600}:{w:960,h:540};
+    arena.style.aspectRatio=retro?"4 / 3":"16 / 9";
+    state.target=retro?15:7;
+    ball.r=retro?6:10;
+    resizeCanvas();
+  }
+
+  function ensureAudio(){
+    if(!soundOn)return;
+    try{
+      audioCtx ??= new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+    }catch{}
+  }
+
+  function tone(freq=240,duration=.05,type="sine",gain=.035){
+    if(!soundOn)return;
+    try{
+      audioCtx??=new (window.AudioContext||window.webkitAudioContext)();
+      const osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+      if(retro){
+        type="square";
+        const fixed=[110,165,220,330,440,660];
+        freq=fixed.reduce((a,b)=>Math.abs(b-freq)<Math.abs(a-freq)?b:a);
+        gain=Math.min(gain,.028);
+      }
+      osc.type=type;
+      osc.frequency.setValueAtTime(freq,audioCtx.currentTime);
+      g.gain.setValueAtTime(gain,audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start();osc.stop(audioCtx.currentTime+duration);
+    }catch{}
+  }
+
+  function showOverlay(title,text,button="Pornește jocul"){
+    overlayTitle.textContent=title;overlayText.textContent=text;startBtn.textContent=button;
+    overlay.classList.remove("hidden");
+  }
+  const hideOverlay=()=>overlay.classList.add("hidden");
+
+  function updateHud(){
+    scoreIceEl.textContent=state.ice;scoreFireEl.textContent=state.fire;
+    modeTitleEl.textContent=cfg().short;
+    modeHintEl.textContent=retro?`Primul la ${state.target}`:cfg().hint;
+    if(state.mode==="practice"){
+      labelIceEl.textContent="Lovituri";labelFireEl.textContent="Ratari";
+      leftControlLabel.textContent="Jucător";rightControlLabel.textContent="Aceeași paletă";
+    }else{
+      labelIceEl.textContent="P1";labelFireEl.textContent="P2";
+      leftControlLabel.textContent="P1";rightControlLabel.textContent=players===1?"Bot P2":"P2";
+    }
+    difficultyEl.disabled=players===2||state.mode==="practice";
+    statusText.textContent=retro
+      ? `Mod retro 4:3 (${themeSelect.options[themeSelect.selectedIndex].text}): ${theme==="bw"?"imagine clară, fără scanlines/vignette.":"cu efect CRT, scanlines/vignette și sunete square-wave."}`
+      : "Colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500. Pe telefon sau tabletă: glisează vertical în cele două jumătăți ale terenului.";
+  }
+
+  function setMode(mode){
+    state.mode=mode;
+    document.querySelectorAll(".mode-btn").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+    resetGame(false);showOverlay(cfg().title,cfg().text,"Pornește jocul");
+  }
+
+  function setPlayers(count){
+    players=count;
+    document.querySelectorAll(".choice-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.players)===count));
+    resetGame(false);showOverlay(cfg().title,cfg().text,"Pornește jocul");
+  }
+
+  function resetPositions(){
+    const h=paddleHeight();
+    player.ice.y=world.h/2-h/2;player.fire.y=world.h/2-h/2;
+    player.ice.vy=0;player.fire.vy=0;
+    input.ice.target=null;input.fire.target=null;
+    activeSquashPlayer=Math.random()<.5?"ice":"fire";
+    ai.timer=0;ai.target=null;ai.error=0;ai.smoothTarget=null;
+  }
+
+  function resetBall(direction=null){
+    ball.speed=(state.mode==="soccer"||state.mode==="soccer5")?world.w*.39:world.w*.41;
+    ball.maxSpeed=world.w*.92;ball.trail.length=0;collisionCooldown=0;
+    if(state.mode==="squash"||state.mode==="practice"){
+      ball.x=world.w*.70;ball.y=world.h/2+(Math.random()-.5)*world.h*.20;
+      const a=Math.random()*.55-.275;ball.vx=-Math.cos(a)*ball.speed;ball.vy=Math.sin(a)*ball.speed;
+    }else{
+      ball.x=world.w/2;ball.y=world.h/2;
+      const dir=direction??(Math.random()<.5?-1:1),a=Math.random()*.72-.36;
+      ball.vx=Math.cos(a)*ball.speed*dir;ball.vy=Math.sin(a)*ball.speed;
+    }
+  }
+
+  function resetGame(show=true){
+    state.ice=0;state.fire=0;running=false;paused=false;pauseBtn.textContent="⏸";
+    resetPositions();resetBall();updateHud();sparks.length=0;shake=0;
+    if(show)showOverlay(cfg().title,cfg().text,"Pornește jocul");
+  }
+
+  function startGame(){
+    ensureAudio();
+    if(!running){
+      if(state.ice>=state.target||state.fire>=state.target)resetGame(false);
+      running=true;paused=false;hideOverlay();last=performance.now();
+    }else if(paused){paused=false;pauseBtn.textContent="⏸";hideOverlay();last=performance.now();}
+  }
+
+  function togglePause(){
+    if(!running)return;
+    paused=!paused;pauseBtn.textContent=paused?"▶":"⏸";
+    if(paused)showOverlay("Pauză","Apasă butonul sau tasta Space pentru a continua.","Continuă");
+    else{hideOverlay();last=performance.now();}
+  }
+
+  function spawnBurst(x,y,color,count=18){
+    if(retro)return;
+    for(let i=0;i<count;i++){
+      const a=Math.random()*Math.PI*2,s=60+Math.random()*250,life=.25+Math.random()*.55;
+      sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,max:life,size:1+Math.random()*3.2,color});
+    }
+  }
+
+  function scorePoint(side){
+    state[side]++;updateHud();tone(side==="ice"?500:170,.18,"sawtooth",.05);
+    if(!retro){shake=14;spawnBurst(ball.x,ball.y,side==="ice"?"#61ddff":"#ff6b35",34);}
+    if(state.mode==="practice"){resetBall();return;}
+    if(state[side]>=state.target){
+      running=false;
+      showOverlay(side==="ice"?"P1 câștigă!":"P2 câștigă!",side==="ice"?"Jucătorul P1 câștigă partida.":"Jucătorul P2 câștigă partida.","Joacă din nou");
+      return;
+    }
+    if(state.mode==="squash")activeSquashPlayer=side;
+    resetBall(side==="ice"?-1:1);
+  }
+
+  function currentPaddles(){
+    const h=paddleHeight(),w=paddleWidth();
+    return cfg().paddles.map((p,i)=>({...p,id:i,x:p.x*world.w,y:player[p.owner].y,w,h,vy:player[p.owner].vy}));
+  }
+
+  function updateHuman(owner,dir,dt){
+    const h=paddleHeight(),maxSpeed=world.h*.96,target=input[owner].target;
+    let desired=dir;
+    if(target!==null){const delta=target-(player[owner].y+h/2);desired=Math.abs(delta)<5?0:Math.sign(delta);}
+    player[owner].vy=desired*maxSpeed;
+    player[owner].y=clamp(player[owner].y+player[owner].vy*dt,boundary()+4,world.h-h-boundary()-4);
+  }
+
+  function foldY(y,min,max){
+    const span=max-min;if(span<=0)return min;
+    let v=(y-min)%(span*2);if(v<0)v+=span*2;
+    return v<=span?min+v:max-(v-span);
+  }
+
+  function predictYAtX(targetX){
+    if(Math.abs(ball.vx)<1)return ball.y;
+    const t=(targetX-ball.x)/ball.vx;if(t<=0)return world.h/2;
+    return foldY(ball.y+ball.vy*t,boundary()+ball.r,world.h-boundary()-ball.r);
+  }
+
+  function chooseAiTargetX(){
+    const ps=currentPaddles().filter(p=>p.owner==="fire");if(!ps.length)return world.w*.9;
+    const ahead=ps.filter(p=>ball.vx>0?p.x>ball.x:p.x+p.w<ball.x);
+    if(ahead.length){ahead.sort((a,b)=>Math.abs(a.x-ball.x)-Math.abs(b.x-ball.x));return ahead[0].x+ahead[0].w/2;}
+    const g=ps.find(p=>p.role==="goalie")||ps[ps.length-1];return g.x+g.w/2;
+  }
+
+  function updateBot(dt){
+    if(state.mode==="practice")return;
+    const level=AI_LEVELS[difficultyEl.value]||AI_LEVELS.normal;
+    ai.timer-=dt;
+
+    if(ai.timer<=0){
+      ai.timer=level.reaction;
+      ai.error=(Math.random()*2-1)*world.h*level.error;
+      ai.target=predictYAtX(chooseAiTargetX())+ai.error;
+      if(ai.smoothTarget===null)ai.smoothTarget=ai.target;
+    }
+
+    const h=paddleHeight();
+    const minCenter=boundary()+4+h/2;
+    const maxCenter=world.h-boundary()-4-h/2;
+    const rawTarget=clamp(ai.target??world.h/2,minCenter,maxCenter);
+
+    const targetBlend=1-Math.exp(-dt*5.5);
+    ai.smoothTarget=ai.smoothTarget===null
+      ? rawTarget
+      : ai.smoothTarget+(rawTarget-ai.smoothTarget)*targetBlend;
+
+    const center=player.fire.y+h/2;
+    const delta=ai.smoothTarget-center;
+    const maxSpeed=world.h*1.12*level.speed;
+    const desiredVy=clamp(delta*6.0,-maxSpeed,maxSpeed);
+
+    const velocityBlend=1-Math.exp(-dt*10.0);
+    player.fire.vy+=(desiredVy-player.fire.vy)*velocityBlend;
+    if(Math.abs(delta)<3)player.fire.vy*=.70;
+
+    player.fire.y=clamp(
+      player.fire.y+player.fire.vy*dt,
+      boundary()+4,
+      world.h-h-boundary()-4
+    );
+  }
+
+  function rayExpandedAabb(x0,y0,x1,y1,rect,r){
+    const minX=rect.x-r,maxX=rect.x+rect.w+r,minY=rect.y-r,maxY=rect.y+rect.h+r;
+    const dx=x1-x0,dy=y1-y0;let tMin=0,tMax=1,normal={x:0,y:0};
+    if(Math.abs(dx)<1e-9){if(x0<minX||x0>maxX)return null;}
+    else{
+      const inv=1/dx;let t1=(minX-x0)*inv,t2=(maxX-x0)*inv,n1={x:-1,y:0},n2={x:1,y:0};
+      if(t1>t2){[t1,t2]=[t2,t1];[n1,n2]=[n2,n1];}
+      if(t1>tMin){tMin=t1;normal=n1;}tMax=Math.min(tMax,t2);if(tMin>tMax)return null;
+    }
+    if(Math.abs(dy)<1e-9){if(y0<minY||y0>maxY)return null;}
+    else{
+      const inv=1/dy;let t1=(minY-y0)*inv,t2=(maxY-y0)*inv,n1={x:0,y:-1},n2={x:0,y:1};
+      if(t1>t2){[t1,t2]=[t2,t1];[n1,n2]=[n2,n1];}
+      if(t1>tMin){tMin=t1;normal=n1;}tMax=Math.min(tMax,t2);if(tMin>tMax)return null;
+    }
+    if(tMin<0||tMin>1)return null;
+    return {t:tMin,normal,x:x0+dx*tMin,y:y0+dy*tMin};
+  }
+
+  const paddleIsSolid=p=>state.mode!=="squash"||p.owner===activeSquashPlayer;
+
+  function resolvePaddleHit(p,hit){
+    const n=hit.normal;ball.x=hit.x+n.x*.8;ball.y=hit.y+n.y*.8;
+    if(Math.abs(n.x)>.5){
+      const rel=clamp((hit.y-(p.y+p.h/2))/(p.h/2),-1,1);
+      ball.speed=Math.min(ball.maxSpeed,ball.speed*1.052+world.w*.008);
+      const angle=rel*1.02;
+      ball.vx=n.x*Math.cos(angle)*ball.speed;
+      ball.vy=Math.sin(angle)*ball.speed+p.vy*.23;
+      ball.vy=clamp(ball.vy,-ball.speed*.88,ball.speed*.88);
+      const s=Math.hypot(ball.vx,ball.vy);
+      if(s>ball.maxSpeed){const k=ball.maxSpeed/s;ball.vx*=k;ball.vy*=k;}
+    }else{
+      const dot=ball.vx*n.x+ball.vy*n.y;
+      ball.vx-=2*dot*n.x;ball.vy-=2*dot*n.y;ball.vy+=p.vy*.08;
+    }
+    collisionCooldown=.025;if(players===1)ai.timer=0;
+    spawnBurst(ball.x,ball.y,p.owner==="ice"?"#53d8ff":"#ff6439",17);
+    tone(p.owner==="ice"?420:210,.055,"triangle",.04);
+    if(!retro)shake=5;
+    if(state.mode==="squash")activeSquashPlayer=p.owner==="ice"?"fire":"ice";
+    if(state.mode==="practice"){state.ice++;updateHud();}
+  }
+
+  function findEarliestPaddleHit(x0,y0,x1,y1){
+    let best=null;
+    for(const p of currentPaddles()){
+      if(!paddleIsSolid(p))continue;
+      const hit=rayExpandedAabb(x0,y0,x1,y1,p,ball.r);if(!hit)continue;
+      if(ball.vx*hit.normal.x+ball.vy*hit.normal.y>=0)continue;
+      if(!best||hit.t<best.hit.t)best={p,hit};
+    }
+    return best;
+  }
+
+  function moveBallStep(dt){
+    const x0=ball.x,y0=ball.y,x1=x0+ball.vx*dt,y1=y0+ball.vy*dt;
+    if(collisionCooldown<=0){
+      const c=findEarliestPaddleHit(x0,y0,x1,y1);
+      if(c){
+        resolvePaddleHit(c.p,c.hit);
+        const rest=dt*(1-c.hit.t);ball.x+=ball.vx*rest;ball.y+=ball.vy*rest;return;
+      }
+    }
+    ball.x=x1;ball.y=y1;
+  }
+
+  function handleWallsAndGoals(){
+    const b=boundary(),goalTop=world.h*.34,goalBottom=world.h*.66;
+    if(ball.y-ball.r<=b&&ball.vy<0){ball.y=b+ball.r;ball.vy=Math.abs(ball.vy);tone(310,.035,"sine",.025);spawnBurst(ball.x,ball.y,"#d8efff",7);if(players===1)ai.timer=0;}
+    if(ball.y+ball.r>=world.h-b&&ball.vy>0){ball.y=world.h-b-ball.r;ball.vy=-Math.abs(ball.vy);tone(310,.035,"sine",.025);spawnBurst(ball.x,ball.y,"#ffe2d8",7);if(players===1)ai.timer=0;}
+
+    if(state.mode==="soccer"||state.mode==="soccer5"){
+      if(ball.x-ball.r<=b&&ball.vx<0){
+        if(ball.y>goalTop&&ball.y<goalBottom){scorePoint("fire");return true;}
+        ball.x=b+ball.r;ball.vx=Math.abs(ball.vx);tone(300,.04,"square",.025);if(players===1)ai.timer=0;
+      }
+      if(ball.x+ball.r>=world.w-b&&ball.vx>0){
+        if(ball.y>goalTop&&ball.y<goalBottom){scorePoint("ice");return true;}
+        ball.x=world.w-b-ball.r;ball.vx=-Math.abs(ball.vx);tone(300,.04,"square",.025);if(players===1)ai.timer=0;
+      }
+    }else if(state.mode==="squash"){
+      if(ball.x-ball.r<=b&&ball.vx<0){ball.x=b+ball.r;ball.vx=Math.abs(ball.vx);tone(320,.045,"square",.03);spawnBurst(ball.x,ball.y,"#fff",10);if(players===1)ai.timer=0;}
+      if(ball.x>world.w+ball.r*4){scorePoint(activeSquashPlayer==="ice"?"fire":"ice");return true;}
+    }else if(state.mode==="practice"){
+      if(ball.x-ball.r<=b&&ball.vx<0){ball.x=b+ball.r;ball.vx=Math.abs(ball.vx);tone(320,.045,"square",.03);spawnBurst(ball.x,ball.y,"#fff",10);if(players===1)ai.timer=0;}
+      if(ball.x>world.w+ball.r*4){state.fire++;updateHud();tone(115,.16,"sawtooth",.045);resetBall();return true;}
+    }else{
+      if(ball.x<-ball.r*4){scorePoint("fire");return true;}
+      if(ball.x>world.w+ball.r*4){scorePoint("ice");return true;}
+    }
+    return false;
+  }
+
+  function update(dt){
+    collisionCooldown=Math.max(0,collisionCooldown-dt);
+    const iceDir=(keys.s?1:0)-(keys.w?1:0),fireDir=(keys.arrowdown?1:0)-(keys.arrowup?1:0);
+    if(state.mode==="practice")updateHuman("ice",clamp(iceDir+fireDir,-1,1),dt);
+    else{
+      updateHuman("ice",iceDir,dt);
+      if(players===1)updateBot(dt);else updateHuman("fire",fireDir,dt);
+    }
+
+    const travel=Math.max(Math.abs(ball.vx),Math.abs(ball.vy))*dt;
+    const steps=clamp(Math.ceil(travel/Math.max(4,ball.r*.7)),1,12),sub=dt/steps;
+    for(let i=0;i<steps;i++){moveBallStep(sub);if(handleWallsAndGoals())break;}
+
+    if(!retro){
+      ball.trail.unshift({x:ball.x,y:ball.y,life:1});if(ball.trail.length>30)ball.trail.pop();
+      for(const t of ball.trail)t.life-=dt*2.4;
+      for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=Math.pow(.08,dt);s.vy*=Math.pow(.08,dt);s.life-=dt;}
+      for(let i=sparks.length-1;i>=0;i--)if(sparks[i].life<=0)sparks.splice(i,1);
+      for(const st of stars){st.x+=st.drift*dt;if(st.x<0)st.x=1;if(st.x>1)st.x=0;}
+      shake*=Math.pow(.02,dt);
+    }else{ball.trail.length=0;sparks.length=0;shake=0;}
+  }
+
+  function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+
+  function drawNeonBackground(){
+    const g=ctx.createLinearGradient(0,0,world.w,0);
+    g.addColorStop(0,"rgba(0,139,255,.08)");g.addColorStop(.5,"rgba(255,255,255,.015)");g.addColorStop(1,"rgba(255,70,20,.08)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,world.w,world.h);
+    for(const st of stars){ctx.globalAlpha=st.a;ctx.fillStyle=st.x<.5?"#7cdfff":"#ff9a75";ctx.beginPath();ctx.arc(st.x*world.w,st.y*world.h,st.r,0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;
+    if(state.mode==="soccer"||state.mode==="soccer5")drawNeonSoccerField();
+    else if(state.mode==="squash"||state.mode==="practice")drawNeonWallField();
+    else drawNeonCenterLine();
+    const line=ctx.createLinearGradient(0,0,world.w,0);
+    line.addColorStop(0,"rgba(74,203,255,.3)");line.addColorStop(.5,"rgba(255,255,255,.05)");line.addColorStop(1,"rgba(255,92,43,.3)");
+    ctx.strokeStyle=line;ctx.lineWidth=1;roundedRect(boundary(),boundary(),world.w-boundary()*2,world.h-boundary()*2,18);ctx.stroke();
+    const v=ctx.createRadialGradient(world.w/2,world.h/2,world.h*.2,world.w/2,world.h/2,world.w*.58);
+    v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.55)");ctx.fillStyle=v;ctx.fillRect(0,0,world.w,world.h);
+  }
+
+  function drawNeonCenterLine(){
+    ctx.save();ctx.setLineDash([8,14]);ctx.lineWidth=2;ctx.strokeStyle="rgba(255,255,255,.16)";
+    ctx.beginPath();ctx.moveTo(world.w/2,32);ctx.lineTo(world.w/2,world.h-32);ctx.stroke();ctx.restore();
+  }
+
+  function drawNeonSoccerField(){
+    const b=boundary(),top=world.h*.34,bottom=world.h*.66;
+    ctx.save();ctx.setLineDash([8,12]);ctx.strokeStyle="rgba(255,255,255,.15)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(world.w/2,28);ctx.lineTo(world.w/2,world.h-28);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="rgba(255,255,255,.28)";ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(b,20);ctx.lineTo(b,top);ctx.moveTo(b,bottom);ctx.lineTo(b,world.h-20);
+    ctx.moveTo(world.w-b,20);ctx.lineTo(world.w-b,top);ctx.moveTo(world.w-b,bottom);ctx.lineTo(world.w-b,world.h-20);ctx.stroke();ctx.restore();
+  }
+
+  function drawNeonWallField(){
+    const b=boundary();ctx.save();ctx.fillStyle="rgba(255,255,255,.78)";ctx.shadowBlur=18;ctx.shadowColor="rgba(255,255,255,.38)";ctx.fillRect(b,28,5,world.h-56);ctx.restore();
+    if(state.mode==="squash"){ctx.font="700 12px system-ui";ctx.textAlign="center";ctx.fillStyle=activeSquashPlayer==="ice"?"rgba(99,220,255,.82)":"rgba(255,112,67,.82)";ctx.fillText(`RÂND: ${activeSquashPlayer.toUpperCase()}`,world.w/2,world.h-25);}
+  }
+
+  function dotted(x1,y1,x2,y2,spacing=12,size=4){
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),count=Math.max(1,Math.floor(len/spacing));
+    for(let i=0;i<=count;i++){const t=i/count;ctx.fillRect(x1+dx*t-size/2,y1+dy*t-size/2,size,size);}
+  }
+
+  const SEG={0:["a","b","c","d","e","f"],1:["b","c"],2:["a","b","g","e","d"],3:["a","b","c","d","g"],4:["f","g","b","c"],5:["a","f","g","c","d"],6:["a","f","e","d","c","g"],7:["a","b","c"],8:["a","b","c","d","e","f","g"],9:["a","b","c","d","f","g"]};
+  function drawDigit(d,x,y,s=1){
+    const t=7*s,w=34*s,h=58*s,r={a:[x+t,y,w-t*2,t],g:[x+t,y+h/2-t/2,w-t*2,t],d:[x+t,y+h-t,w-t*2,t],f:[x,y+t,t,h/2-t*1.4],b:[x+w-t,y+t,t,h/2-t*1.4],e:[x,y+h/2+t*.4,t,h/2-t*1.4],c:[x+w-t,y+h/2+t*.4,t,h/2-t*1.4]};
+    for(const k of SEG[d]||[]){const q=r[k];ctx.fillRect(q[0],q[1],q[2],q[3]);}
+  }
+  function drawNumber(value,right,y,s=1){const txt=String(value),dw=40*s;for(let i=txt.length-1;i>=0;i--)drawDigit(Number(txt[i]),right-dw*(txt.length-i),y,s);}
+  function drawRetroScore(){ctx.save();ctx.fillStyle=retroInk();drawNumber(state.ice,world.w/2-25,28,1.1);drawNumber(state.fire,world.w/2+145,28,1.1);ctx.fillRect(world.w/2+2,45,7,7);ctx.fillRect(world.w/2+2,67,7,7);ctx.restore();}
+
+  function drawRetroBackground(){
+    ctx.fillStyle=retroBackgroundColor();ctx.fillRect(0,0,world.w,world.h);ctx.fillStyle=retroInk();ctx.shadowColor=retroShadowColor();ctx.shadowBlur=theme==='bw'?0:6;
+    const b=boundary();dotted(b,b,world.w-b,b);dotted(b,world.h-b,world.w-b,world.h-b);
+    if(state.mode==="soccer"||state.mode==="soccer5"){
+      const top=world.h*.34,bottom=world.h*.66;
+      dotted(b,b,b,top);dotted(b,bottom,b,world.h-b);dotted(world.w-b,b,world.w-b,top);dotted(world.w-b,bottom,world.w-b,world.h-b);dotted(world.w/2,b,world.w/2,world.h-b);
+    }else if(state.mode==="squash"||state.mode==="practice")ctx.fillRect(b,b,5,world.h-b*2);
+    else dotted(world.w/2,b,world.w/2,world.h-b);
+    ctx.shadowBlur=0;drawRetroScore();
+  }
+
+  function drawPaddle(p){
+    if(retro){
+      const inactive=state.mode==="squash"&&p.owner!==activeSquashPlayer;
+      ctx.save();
+      ctx.globalAlpha=inactive?.42:1;
+      ctx.fillStyle=retroInk();
+      ctx.shadowColor=inactive?"rgba(0,0,0,0)":retroShadowColor();
+      ctx.shadowBlur=(theme==="bw"||inactive)?0:7;
+      ctx.fillRect(Math.round(p.x),Math.round(p.y),Math.round(p.w),Math.round(p.h));
+      ctx.restore();
+      return;
+    }
+    const ice=p.owner==="ice";let alpha=1;if(state.mode==="squash"&&p.owner!==activeSquashPlayer)alpha=.25;
+    ctx.save();ctx.globalAlpha=alpha;ctx.shadowBlur=24;ctx.shadowColor=ice?"rgba(43,199,255,.95)":"rgba(255,88,42,.95)";
+    const g=ctx.createLinearGradient(p.x,p.y,p.x+p.w,p.y);g.addColorStop(0,ice?"#bff7ff":"#ffe0c2");g.addColorStop(.42,ice?"#22b9ff":"#ff552d");g.addColorStop(1,ice?"#146fd8":"#bf2516");
+    ctx.fillStyle=g;roundedRect(p.x,p.y,p.w,p.h,8);ctx.fill();ctx.restore();
+  }
+
+  function drawTrail(){
+    if(retro)return;
+    for(let i=ball.trail.length-1;i>=0;i--){const t=ball.trail[i],f=1-i/ball.trail.length;ctx.globalAlpha=Math.max(0,t.life)*f*.48;ctx.fillStyle=t.x<world.w/2?"#2bd1ff":"#ff6339";ctx.shadowBlur=20*f;ctx.shadowColor=ctx.fillStyle;ctx.beginPath();ctx.arc(t.x,t.y,Math.max(1,ball.r*f*.9),0,Math.PI*2);ctx.fill();}
+    ctx.globalAlpha=1;ctx.shadowBlur=0;
+  }
+
+  function drawBall(){
+    if(retro){
+      ctx.save();
+      ctx.fillStyle=retroInk();
+      ctx.shadowColor=retroShadowColor();
+      ctx.shadowBlur=theme==="bw"?0:6;
+      ctx.fillRect(Math.round(ball.x-ball.r),Math.round(ball.y-ball.r),ball.r*2,ball.r*2);
+      ctx.restore();
+      return;
+    }
+    const ratio=clamp(ball.x/world.w,0,1),c=ratio<.5?"#44dbff":"#ff6a3d";
+    ctx.save();ctx.shadowBlur=34;ctx.shadowColor=c;
+    const g=ctx.createRadialGradient(ball.x-3,ball.y-4,1,ball.x,ball.y,ball.r*1.4);g.addColorStop(0,"#fff");g.addColorStop(.2,ratio<.5?"#baf5ff":"#ffe0cb");g.addColorStop(.55,c);g.addColorStop(1,"rgba(0,0,0,.15)");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+
+  function drawSparks(){if(retro)return;for(const s of sparks){ctx.globalAlpha=Math.max(0,s.life/s.max);ctx.fillStyle=s.color;ctx.shadowBlur=10;ctx.shadowColor=s.color;ctx.beginPath();ctx.arc(s.x,s.y,s.size,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;}
+
+  
+  function drawCrtCanvasOverlay(){
+    if(!retro || theme==="bw")return;
+
+    ctx.save();
+
+    // v1.0.3: efect CRT echilibrat.
+    // Liniile sunt vizibile pe teren, palete și scor, dar nu mai acoperă agresiv imaginea.
+    const lineGap = 5;
+    ctx.globalCompositeOperation = "source-over";
+
+    ctx.fillStyle = theme==="crt"
+      ? "rgba(0,0,0,.18)"
+      : "rgba(0,0,0,.14)";
+    for(let y=0;y<world.h;y+=lineGap){
+      ctx.fillRect(0,y+1,world.w,.75);
+    }
+
+    ctx.globalAlpha = theme==="crt" ? .045 : .070;
+    ctx.fillStyle = retroInk();
+    for(let y=0;y<world.h;y+=lineGap){
+      ctx.fillRect(0,y,world.w,.45);
+    }
+
+    // Structură verticală foarte discretă; doar ca textură, nu ca grilă evidentă.
+    ctx.globalAlpha = theme==="crt" ? .015 : .025;
+    for(let x=0;x<world.w;x+=32){
+      ctx.fillRect(x,0,.7,world.h);
+    }
+
+    // Vignette mai blândă.
+    ctx.globalAlpha = 1;
+    const v = ctx.createRadialGradient(
+      world.w/2, world.h/2, Math.min(world.w,world.h)*.34,
+      world.w/2, world.h/2, Math.max(world.w,world.h)*.70
+    );
+    v.addColorStop(0,"rgba(0,0,0,0)");
+    v.addColorStop(.72,"rgba(0,0,0,.055)");
+    v.addColorStop(1,"rgba(0,0,0,.32)");
+    ctx.fillStyle=v;
+    ctx.fillRect(0,0,world.w,world.h);
+
+    // Reflexie discretă de sticlă.
+    const glass = ctx.createLinearGradient(0,0,world.w,world.h*.75);
+    glass.addColorStop(0,"rgba(255,255,255,.050)");
+    glass.addColorStop(.22,"rgba(255,255,255,.014)");
+    glass.addColorStop(.45,"rgba(255,255,255,0)");
+    ctx.fillStyle=glass;
+    ctx.fillRect(0,0,world.w,world.h);
+
+    ctx.restore();
+  }
+
+function draw(){
+    ctx.save();ctx.translate(retro?0:(Math.random()-.5)*shake,retro?0:(Math.random()-.5)*shake);ctx.clearRect(-30,-30,world.w+60,world.h+60);
+    retro?drawRetroBackground():drawNeonBackground();drawTrail();for(const p of currentPaddles())drawPaddle(p);drawBall();drawSparks();ctx.restore();
+  }
+
+  function frame(now){const dt=Math.min(.024,(now-last)/1000||0);last=now;if(running&&!paused)update(dt);draw();requestAnimationFrame(frame);}
+
+  function pointerY(e){const r=arena.getBoundingClientRect();return clamp((e.clientY-r.top)/r.height*world.h,boundary(),world.h-boundary());}
+  function bindTouch(el,owner){
+    el.addEventListener("pointerdown",e=>{if(owner==="fire"&&players===1&&state.mode!=="practice")return;e.preventDefault();el.setPointerCapture(e.pointerId);input[owner].pointerId=e.pointerId;input[owner].target=pointerY(e);el.classList.add("active");touchLayer.classList.remove("show-hints");});
+    el.addEventListener("pointermove",e=>{if(input[owner].pointerId!==e.pointerId)return;e.preventDefault();input[owner].target=pointerY(e);});
+    const release=e=>{if(input[owner].pointerId!==e.pointerId)return;input[owner].pointerId=null;input[owner].target=null;el.classList.remove("active");};
+    el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);
+  }
+  bindTouch($("touchIce"),"ice");bindTouch($("touchFire"),"fire");
+
+  window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","s","arrowup","arrowdown"," "].includes(k))e.preventDefault();if(k===" "){if(!running)startGame();else togglePause();return;}keys[k]=true;});
+  window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+  window.addEventListener("blur",()=>{for(const k in keys)keys[k]=false;input.ice.target=null;input.fire.target=null;});
+
+  document.querySelectorAll(".mode-btn").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+  document.querySelectorAll(".choice-btn").forEach(b=>b.addEventListener("click",()=>setPlayers(Number(b.dataset.players))));
+  startBtn.addEventListener("click",()=>{
+    if(aboutOpen){
+      aboutOpen=false;
+      hideOverlay();
+      if(aboutWasRunning){
+        paused=false;
+        pauseBtn.textContent="⏸";
+        last=performance.now();
+      }
+      return;
+    }
+    startGame();
+  });pauseBtn.addEventListener("click",togglePause);resetBtn.addEventListener("click",()=>resetGame(true));
+  soundBtn.addEventListener("click",()=>{soundOn=!soundOn;soundBtn.textContent=soundOn?"🔊":"🔇";if(soundOn)tone(360,.05,"sine",.03);});
+  themeSelect.addEventListener("change",()=>{
+    aboutOpen=false;
+    applyTheme();
+    setWorldForDisplay();
+    resetGame(false);
+    showOverlay(
+      retro?"Mod retro":"Mod modern",
+      retro
+        ? `Tema ${themeSelect.options[themeSelect.selectedIndex].text}: raport 4:3, scor cu segmente, minge pătrată, fără particule și sunete square-wave.`
+        : "Tema modernă neon, raport 16:9 și efecte vizuale au fost reactivate.",
+      "Pornește jocul"
+    );
+  });
+  aboutBtn.addEventListener("click",()=>{
+    aboutOpen=true;
+    aboutWasRunning=running&&!paused;
+    if(aboutWasRunning){
+      paused=true;
+      pauseBtn.textContent="▶";
+    }
+    showOverlay(
+      "Despre Retro TV Sports 8500",
+      "Colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500. Tema modernă este o interpretare vizuală proprie; inspirația inițială a venit și dintr-un concept video publicat de Makasiar Adam. Codul și modurile de joc sunt dezvoltate independent. «CRT alb-negru curbat» simulează televizorul vechi, cu colțuri rotunjite, scanlines subtile desenate peste teren, palete, minge și scor, vignette și reflexie de sticlă; «Monocrom curat» este varianta clară, fără efect CRT. Dimensiunile paletelor sunt diferențiate: tenis mare, fotbal mic, squash mediu.",
+      "Închide"
+    );
+  });
+  difficultyEl.addEventListener("change",()=>ai.timer=0);
+  window.addEventListener("resize",resizeCanvas);
+
+  applyTheme();setWorldForDisplay();resetGame(false);showOverlay(cfg().title,cfg().text,"Pornește jocul");requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
