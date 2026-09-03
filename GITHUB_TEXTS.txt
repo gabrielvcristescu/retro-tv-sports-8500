@@ -2,7 +2,7 @@ Repository name:
 retro-tv-sports-8500
 
 Description:
-Colecție retro interactivă, inspirată de jocurile bazate pe AY-3-8500. Rulează direct în browser.
+Colecție retro interactivă PWA, inspirată de jocurile bazate pe AY-3-8500. Rulează în browser, se poate instala și funcționează offline după prima încărcare.
 
 Topics:
 html5
@@ -11,14 +11,14 @@ canvas
 retro-gaming
 ay-3-8500
 browser-game
-crt
+pwa
 game
 
 Short About:
-A browser-based retro TV sports collection inspired by AY-3-8500-style paddle games.
+An installable browser-based retro TV sports collection inspired by AY-3-8500-style paddle games.
 
 Commit summary:
-Tune CRT scanline effect
+Add editable player names and refine retro themes
 
 Optional extended description:
-Reduce CRT scanline intensity while keeping the retro effect visible on the field, paddles, ball and score.
+Add editable names for both players and the computer opponent, stored locally in the browser, and standardize retro theme labels.
